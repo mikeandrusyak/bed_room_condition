@@ -17,7 +17,10 @@ a:hover{text-decoration:underline}
 h1,h2,h3{line-height:1.2;letter-spacing:-.02em;margin:0}
 h2{font-size:clamp(1.5rem,3.2vw,2.1rem);margin:0 0 8px}
 h3{font-size:1.02rem;margin:0 0 6px}
-section{padding:64px 0;border-top:1px solid var(--line)}
+section{padding:88px 0}
+/* deliberate section marker instead of a hairline that blends into the card borders */
+section > h2::before{content:"";display:block;width:46px;height:3px;border-radius:2px;
+  background:linear-gradient(90deg,var(--accent),rgba(76,141,255,0));margin:0 0 20px}
 p{margin:0 0 14px}
 .sub{color:var(--mut);max-width:62ch}
 code,kbd{font-family:var(--mono);font-size:.86em;background:#1b212c;border:1px solid var(--line);
@@ -113,12 +116,12 @@ tbody tr:last-child td{border-bottom:0}
 td:first-child{color:var(--fg)}
 td{color:var(--mut)}
 
-footer{padding:36px 0 56px;border-top:1px solid var(--line);color:var(--mut);font-size:.9rem}
+footer{padding:52px 0 64px;margin-top:40px;border-top:1px solid var(--line);color:var(--mut);font-size:.9rem}
 .tiny{color:var(--dim);font-size:.8rem;margin:8px 0 0}
 
 @media (max-width:640px){
   body{font-size:16px}
-  section{padding:48px 0}
+  section{padding:60px 0}
   .flow-arrow{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
