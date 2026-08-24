@@ -18,9 +18,6 @@ h1,h2,h3{line-height:1.2;letter-spacing:-.02em;margin:0}
 h2{font-size:clamp(1.5rem,3.2vw,2.1rem);margin:0 0 8px}
 h3{font-size:1.02rem;margin:0 0 6px}
 section{padding:88px 0}
-/* deliberate section marker instead of a hairline that blends into the card borders */
-section > h2::before{content:"";display:block;width:46px;height:3px;border-radius:2px;
-  background:linear-gradient(90deg,var(--accent),rgba(76,141,255,0));margin:0 0 20px}
 p{margin:0 0 14px}
 .sub{color:var(--mut);max-width:62ch}
 code,kbd{font-family:var(--mono);font-size:.86em;background:#1b212c;border:1px solid var(--line);
