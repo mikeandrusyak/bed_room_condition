@@ -1,5 +1,7 @@
 # Bedroom Condition Monitor
 
+**🌐 Project page: https://mikeandrusyak.github.io/bed_room_condition/** — demo video, hardware overview and charts built from 188,427 real sensor readings.
+
 A project for monitoring bedroom conditions (CO2, temperature, humidity, noise levels, ambient light, and gases) using an **Adafruit Feather nRF52840 Express** (with ESP32 AirLift co-processor) and Grove modules. Data is displayed locally and published to **ThingSpeak** via MQTT.
 
 ---

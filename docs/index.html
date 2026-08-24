@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bedroom Condition Monitor</title>
+<meta name="description" content="A DIY indoor air-quality and microclimate monitor for bedrooms — CircuitPython on an Adafruit Feather nRF52840, eight sensor channels streamed to ThingSpeak over MQTT.">
+<meta property="og:title" content="Bedroom Condition Monitor">
+<meta property="og:description" content="DIY air-quality & microclimate monitor — nRF52840, CircuitPython, ThingSpeak MQTT. 188,427 real readings analysed.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛏️</text></svg>">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">FHNW · IoT / CircuitPython project</p>
+    <h1>Bedroom Condition Monitor</h1>
+    <p class="lede">A DIY indoor air-quality and microclimate station for the room you spend a third of your life in.
+      Eight sensor channels, colour-coded local feedback, and a 24/7 MQTT feed to the cloud —
+      running on an <strong>Adafruit Feather nRF52840 Express</strong> in <strong>CircuitPython</strong>.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://youtu.be/G-UDvZ4seNA">▶ Watch the demo</a>
+      <a class="btn" href="https://github.com/mikeandrusyak/bed_room_condition">Source on GitHub</a>
+      <a class="btn" href="#data">Jump to the data</a>
+    </div>
+    <ul class="pills">
+      <li>CircuitPython</li><li>nRF52840</li><li>ESP32 AirLift</li><li>MQTT</li><li>ThingSpeak</li><li>Grove sensors</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+
+<section class="wrap" id="demo">
+  <h2>Demo</h2>
+  <div class="video">
+    <iframe src="https://www.youtube-nocookie.com/embed/G-UDvZ4seNA" title="Bedroom Condition Monitor — demo video"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+  </div>
+</section>
+
+<section class="wrap" id="what">
+  <h2>What it measures</h2>
+  <div class="grid chan">
+    <div class="card"><span class="ic">CO₂</span><h3>Carbon dioxide</h3><p>NDIR reading from the Grove <strong>SCD30</strong>, in ppm. The single best proxy for “this room needs airing”.</p></div>
+    <div class="card"><span class="ic">°C</span><h3>Temperature</h3><p>Also from the SCD30, with a <code>−2.0 °C</code> offset that compensates for the heat the board itself radiates.</p></div>
+    <div class="card"><span class="ic">%RH</span><h3>Humidity</h3><p>Relative humidity, watched against a 40–60 % comfort band.</p></div>
+    <div class="card"><span class="ic">NO₂</span><h3>Nitrogen dioxide</h3><p>Channel 1 of the Multichannel Gas Sensor v2 (GM102B).</p></div>
+    <div class="card"><span class="ic">VOC</span><h3>Volatile organics</h3><p>GM502B — paints, cleaning products, off-gassing furniture.</p></div>
+    <div class="card"><span class="ic">CO</span><h3>Carbon monoxide</h3><p>GM702B. Ethanol (GM302B) is read on the same bus for the serial log.</p></div>
+    <div class="card"><span class="ic">lx</span><h3>Ambient light</h3><p>Analog Grove light sensor on <code>A0</code> — the clearest marker of the day/night cycle.</p></div>
+    <div class="card"><span class="ic">dB</span><h3>Sound</h3><p>Peak-to-peak amplitude over a 32-sample window on <code>A2</code>, so it reacts to speech and music instead of drifting with the DC offset.</p></div>
+  </div>
+</section>
+
+<section class="wrap" id="feedback">
+  <h2>Local feedback, no phone required</h2>
+  <p class="sub">The point of the build is that you can read the room from across the room.</p>
+  <div class="grid two">
+    <div class="card led-card">
+      <h3>RGB LED — CO₂ level</h3>
+      <ul class="ledlist">
+        <li><i class="dot blue"></i><span><strong>Blue</strong> — ≤ 650 ppm · fresh air</span></li>
+        <li><i class="dot green"></i><span><strong>Green</strong> — 651–1000 ppm · normal indoor level</span></li>
+        <li><i class="dot red"></i><span><strong>Red</strong> — &gt; 1000 ppm · open a window</span></li>
+      </ul>
+    </div>
+    <div class="card led-card">
+      <h3>4-digit display &amp; warning LED</h3>
+      <ul class="ledlist">
+        <li><i class="dot seg"></i><span>TM1637 shows the current temperature in °C, refreshed every 2 s</span></li>
+        <li><i class="dot warn"></i><span>Warning LED lights up whenever humidity leaves the 40–60 % band</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="how">
+  <h2>How it works</h2>
+  <div class="flow">
+    <div class="flow-col">
+      <p class="flow-label">Sense</p>
+      <div class="node">SCD30 <small>I²C · CO₂ / T / RH</small></div>
+      <div class="node">Gas Sensor v2 <small>I²C 0x08 · NO₂ ETH VOC CO</small></div>
+      <div class="node">Light <small>analog A0</small></div>
+      <div class="node">Sound <small>analog A2</small></div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-col">
+      <p class="flow-label">Decide</p>
+      <div class="node accent">Feather nRF52840<small>CircuitPython main loop · 2 s tick</small></div>
+      <div class="node">Watchdog <small>60 s · RESET mode</small></div>
+      <div class="node">Gas baseline <small>5 samples at boot</small></div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-col">
+      <p class="flow-label">Show &amp; send</p>
+      <div class="node">TM1637 · RGB LED · warning LED</div>
+      <div class="node">ESP32 AirLift <small>SPI · Wi-Fi</small></div>
+      <div class="node accent">ThingSpeak <small>MQTT · field1…field8 · every 15 s</small></div>
+    </div>
+  </div>
+  <div class="grid two">
+    <div class="card"><h3>Fault tolerance</h3><p>A hardware watchdog with a 60-second timeout resets the board if the interpreter ever hangs in a network call. Wi-Fi and MQTT both have retry loops that escalate to a full AirLift reset after 5 and 3 failed attempts respectively — the station is meant to survive weeks unattended.</p></div>
+    <div class="card"><h3>Publishing</h3><p>All eight channels go out in a single MQTT payload every 15 seconds, the minimum interval on the ThingSpeak free tier. If a publish throws, the client disconnects and reconnects rather than silently dropping data.</p></div>
+  </div>
+</section>
+
+<section class="wrap" id="data">
+  <h2>What 6 weeks of data looks like</h2>
+  <p class="sub">Every chart below is built from <strong id="stat-n">…</strong> real readings logged by this station
+     between <strong id="stat-from">…</strong> and <strong id="stat-to">…</strong>.</p>
+
+  <div class="grid stats" id="stats"></div>
+
+  <figure class="chart-block">
+    <figcaption><h3>The room breathes on a 24-hour cycle</h3>
+      <p>Average CO₂ by hour of day, across the whole logging period. It bottoms out at ~662 ppm in the early morning
+         and peaks at ~790 ppm in the late evening — the room slowly fills up while it is occupied, and recovers once it is aired.</p></figcaption>
+    <div class="chart" id="c-hourly"></div>
+  </figure>
+
+  <figure class="chart-block">
+    <figcaption><h3>One night, minute by minute</h3>
+      <p>9–10 May, 18:00 → 10:00. CO₂ climbs through the evening, spikes past the red threshold around 22:40
+         (people in the room, sound levels jump with it), then decays all night before the room is aired in the morning.
+         Background bands show what colour the RGB LED was displaying.</p></figcaption>
+    <div class="chart" id="c-night"></div>
+  </figure>
+
+  <figure class="chart-block">
+    <figcaption><h3>Day-by-day averages</h3>
+      <p>Daily mean and daily peak CO₂. Gaps are days the station was powered down.</p></figcaption>
+    <div class="chart" id="c-daily"></div>
+  </figure>
+
+  <div class="grid two">
+    <figure class="chart-block">
+      <figcaption><h3>How often was the LED red?</h3>
+        <p>Share of all readings in each CO₂ band.</p></figcaption>
+      <div class="chart small" id="c-bands"></div>
+    </figure>
+    <figure class="chart-block">
+      <figcaption><h3>Distribution of CO₂</h3>
+        <p>All readings, 50 ppm buckets. A long tail rather than a second peak — the bad air is episodic, not the norm.</p></figcaption>
+      <div class="chart small" id="c-hist"></div>
+    </figure>
+  </div>
+</section>
+
+<section class="wrap" id="hardware">
+  <h2>Hardware</h2>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Component</th><th>Module</th><th>Interface</th><th>Pins</th></tr></thead>
+      <tbody>
+        <tr><td>Microcontroller</td><td>Adafruit Feather nRF52840 Express</td><td>—</td><td>—</td></tr>
+        <tr><td>Wi-Fi co-processor</td><td>FeatherWing ESP32 AirLift</td><td>SPI</td><td>CS D13 · RDY D11 · RST D12</td></tr>
+        <tr><td>CO₂ / temp / humidity</td><td>Grove SCD30</td><td>I²C</td><td>SCL, SDA</td></tr>
+        <tr><td>Gas (NO₂, CO, VOC, ethanol)</td><td>Multichannel Gas Sensor v2</td><td>I²C <code>0x08</code></td><td>SCL, SDA</td></tr>
+        <tr><td>Light</td><td>Grove Light Sensor</td><td>analog</td><td>A0</td></tr>
+        <tr><td>Sound</td><td>Grove Sound Sensor</td><td>analog</td><td>A2</td></tr>
+        <tr><td>Display</td><td>Grove 4-Digit Display (TM1637)</td><td>digital</td><td>A4 CLK · A5 DIO</td></tr>
+        <tr><td>RGB indicator</td><td>Grove Chainable RGB LED (P9813)</td><td>digital</td><td>D9 CLK · D10 DATA</td></tr>
+        <tr><td>Warning indicator</td><td>Grove LED</td><td>digital</td><td>D5</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="wrap" id="build">
+  <h2>Build it yourself</h2>
+  <ol class="steps">
+    <li><strong>Clone the repo</strong><pre><code>git clone https://github.com/mikeandrusyak/bed_room_condition.git</code></pre></li>
+    <li><strong>Create <code>secrets.py</code></strong> with your Wi-Fi credentials and ThingSpeak MQTT device details
+        (ThingSpeak → Devices → MQTT → Add a new device — the password is shown only once).</li>
+    <li><strong>Plug the board in.</strong> It mounts as a USB drive named <code>CIRCUITPY</code>.</li>
+    <li><strong>Copy everything across</strong><pre><code>cp -r code.py secrets.py lib/ library/ /Volumes/CIRCUITPY/</code></pre>
+        or run the <em>Deploy to Feather</em> VS Code build task (<kbd>⌘⇧B</kbd>).</li>
+    <li><strong>Watch the serial log</strong><pre><code>screen /dev/tty.usbmodem11301 115200</code></pre></li>
+  </ol>
+  <p class="sub">Full wiring table, logic diagram and troubleshooting notes live in the
+     <a href="https://github.com/mikeandrusyak/bed_room_condition#readme">README</a> and
+     <a href="https://github.com/mikeandrusyak/bed_room_condition/blob/main/logic_diagram.md">logic diagram</a>.</p>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Built by <a href="https://github.com/mikeandrusyak">Mike Andrusyak</a> ·
+       <a href="https://github.com/mikeandrusyak/bed_room_condition">bed_room_condition</a> ·
+       <a href="https://youtu.be/G-UDvZ4seNA">demo video</a></p>
+    <p class="tiny">Charts generated from the project's own SQLite log — 2026-04-07 → 2026-05-19. Gas and sound channels are raw sensor units, not calibrated to physical concentrations.</p>
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
