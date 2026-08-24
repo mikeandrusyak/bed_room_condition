@@ -22,7 +22,6 @@
       running on an <strong>Adafruit Feather nRF52840 Express</strong> in <strong>CircuitPython</strong>.</p>
     <div class="cta">
       <a class="btn primary" href="https://youtu.be/G-UDvZ4seNA">▶ Watch the demo</a>
-      <a class="btn" href="https://github.com/mikeandrusyak/bed_room_condition">Source on GitHub</a>
       <a class="btn" href="#data">Jump to the data</a>
     </div>
     <ul class="pills">
@@ -170,29 +169,12 @@
   </div>
 </section>
 
-<section class="wrap" id="build">
-  <h2>Build it yourself</h2>
-  <ol class="steps">
-    <li><strong>Clone the repo</strong><pre><code>git clone https://github.com/mikeandrusyak/bed_room_condition.git</code></pre></li>
-    <li><strong>Create <code>secrets.py</code></strong> with your Wi-Fi credentials and ThingSpeak MQTT device details
-        (ThingSpeak → Devices → MQTT → Add a new device — the password is shown only once).</li>
-    <li><strong>Plug the board in.</strong> It mounts as a USB drive named <code>CIRCUITPY</code>.</li>
-    <li><strong>Copy everything across</strong><pre><code>cp -r code.py secrets.py lib/ library/ /Volumes/CIRCUITPY/</code></pre>
-        or run the <em>Deploy to Feather</em> VS Code build task (<kbd>⌘⇧B</kbd>).</li>
-    <li><strong>Watch the serial log</strong><pre><code>screen /dev/tty.usbmodem11301 115200</code></pre></li>
-  </ol>
-  <p class="sub">Full wiring table, logic diagram and troubleshooting notes live in the
-     <a href="https://github.com/mikeandrusyak/bed_room_condition#readme">README</a> and
-     <a href="https://github.com/mikeandrusyak/bed_room_condition/blob/main/logic_diagram.md">logic diagram</a>.</p>
-</section>
 
 </main>
 
 <footer>
   <div class="wrap">
-    <p>Built by <a href="https://github.com/mikeandrusyak">Mike Andrusyak</a> ·
-       <a href="https://github.com/mikeandrusyak/bed_room_condition">bed_room_condition</a> ·
-       <a href="https://youtu.be/G-UDvZ4seNA">demo video</a></p>
+    <p>Built by Mike Andrusyak · <a href="https://youtu.be/G-UDvZ4seNA">demo video</a></p>
     <p class="tiny">Charts generated from the project's own SQLite log — 2026-04-07 → 2026-05-19. Gas and sound channels are raw sensor units, not calibrated to physical concentrations.</p>
   </div>
 </footer>
