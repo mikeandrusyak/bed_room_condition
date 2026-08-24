@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bedroom Condition Dashboard</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9B%8F%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: light;
+    --surface-1:      #fcfcfb;
+    --surface-page:   #f9f9f7;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #898781;
+    --gridline:       #e1e0d9;
+    --baseline:       #c3c2b7;
+    --border:         rgba(11,11,11,0.10);
+    --success-text:   #006300;
+
+    --series-1: #2a78d6; /* CO2 - blue */
+    --series-2: #eb6834; /* Temperature - orange */
+    --series-3: #1baf7a; /* Humidity - aqua */
+    --series-4: #eda100; /* Light - yellow */
+    --series-5: #e87ba4; /* Sound - magenta */
+    --series-6: #008300; /* NO2 - green */
+    --series-7: #4a3aa7; /* VOC - violet */
+    --series-8: #e34948; /* CO - red */
+
+    --status-good:     #0ca30c;
+    --status-warning:  #fab219;
+    --status-serious:  #ec835a;
+    --status-critical: #d03b3b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --surface-1:      #1a1a19;
+      --surface-page:   #0d0d0d;
+      --text-primary:   #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted:     #898781;
+      --gridline:       #2c2c2a;
+      --baseline:       #383835;
+      --border:         rgba(255,255,255,0.10);
+      --success-text:   #0ca30c;
+
+      --series-1: #3987e5;
+      --series-2: #d95926;
+      --series-3: #199e70;
+      --series-4: #c98500;
+      --series-5: #d55181;
+      --series-6: #008300;
+      --series-7: #9085e9;
+      --series-8: #e66767;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface-1:      #1a1a19;
+    --surface-page:   #0d0d0d;
+    --text-primary:   #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted:     #898781;
+    --gridline:       #2c2c2a;
+    --baseline:       #383835;
+    --border:         rgba(255,255,255,0.10);
+    --success-text:   #0ca30c;
+
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --series-5: #d55181;
+    --series-6: #008300;
+    --series-7: #9085e9;
+    --series-8: #e66767;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--surface-page);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  body { padding: 0 0 48px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+  header.top {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 22px 0 16px; flex-wrap: wrap;
+  }
+  header.top h1 { font-size: 1.4rem; margin: 0; }
+  header.top .sub { color: var(--text-secondary); font-size: 0.85rem; margin-top: 2px; }
+  .top-actions { display: flex; align-items: center; gap: 8px; }
+
+  button.icon-btn {
+    background: var(--surface-1); border: 1px solid var(--border); color: var(--text-primary);
+    border-radius: 8px; width: 36px; height: 36px; cursor: pointer; font-size: 1rem;
+    display: flex; align-items: center; justify-content: center;
+  }
+  button.icon-btn:hover { background: var(--surface-page); }
+
+  #status-line { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--text-secondary); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+  .dot.live { background: var(--status-good); }
+  .dot.err { background: var(--status-critical); }
+
+  #settings {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px; margin-bottom: 20px; display: none;
+  }
+  #settings.open { display: block; }
+  #settings h2 { font-size: 0.95rem; margin: 0 0 12px; }
+  .form-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 200px; }
+  .field label { font-size: 0.78rem; color: var(--text-secondary); }
+  .field input, .field select {
+    background: var(--surface-page); border: 1px solid var(--border); color: var(--text-primary);
+    border-radius: 6px; padding: 8px 10px; font-size: 0.9rem;
+  }
+  .field .hint { font-size: 0.72rem; color: var(--text-muted); }
+  .btn-row { display: flex; gap: 8px; }
+  button.primary {
+    background: var(--series-1); color: white; border: none; border-radius: 6px;
+    padding: 9px 16px; font-size: 0.85rem; cursor: pointer; font-weight: 600;
+  }
+  button.ghost {
+    background: transparent; color: var(--text-secondary); border: 1px solid var(--border);
+    border-radius: 6px; padding: 9px 16px; font-size: 0.85rem; cursor: pointer;
+  }
+
+  #empty-state {
+    background: var(--surface-1); border: 1px dashed var(--border); border-radius: 12px;
+    padding: 40px 20px; text-align: center; color: var(--text-secondary);
+  }
+  #empty-state button { margin-top: 14px; }
+
+  #error-banner {
+    display: none; background: var(--surface-1); border: 1px solid var(--status-critical);
+    color: var(--status-critical); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px;
+    font-size: 0.85rem;
+  }
+  #error-banner.show { display: block; }
+
+  .stat-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 28px;
+  }
+  @media (max-width: 900px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 520px) { .stat-grid { grid-template-columns: 1fr; } }
+
+  .stat-card {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .stat-card .label { font-size: 0.78rem; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+  .stat-card .value { font-size: 1.6rem; font-weight: 700; margin: 4px 0 6px; }
+  .stat-card .value .unit { font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); margin-left: 3px; }
+  .stat-card .spark { display: block; width: 100%; height: 32px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 600;
+    padding: 2px 8px; border-radius: 999px; margin-top: 4px;
+  }
+  .pill.good { color: var(--status-good); background: color-mix(in srgb, var(--status-good) 14%, transparent); }
+  .pill.warning { color: var(--status-warning); background: color-mix(in srgb, var(--status-warning) 18%, transparent); }
+  .pill.critical { color: var(--status-critical); background: color-mix(in srgb, var(--status-critical) 14%, transparent); }
+
+  section.history h2 { font-size: 1.05rem; margin: 0 0 4px; }
+  .range-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    background: var(--surface-1); border: 1px solid var(--border); color: var(--text-secondary);
+    border-radius: 999px; padding: 6px 12px; font-size: 0.78rem; cursor: pointer;
+  }
+  .chip.active { background: var(--series-1); color: white; border-color: var(--series-1); }
+
+  .chart-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  @media (max-width: 800px) { .chart-grid { grid-template-columns: 1fr; } }
+
+  figure.chart-card {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+    margin: 0; padding: 14px 14px 8px; position: relative;
+  }
+  .chart-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .chart-title { font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .table-toggle {
+    font-size: 0.7rem; color: var(--text-muted); background: none; border: none; cursor: pointer;
+    text-decoration: underline;
+  }
+  .chart-svg-wrap { position: relative; }
+  svg.chart-svg { width: 100%; height: 150px; display: block; overflow: visible; }
+  .chart-line { fill: none; stroke-width: 2px; }
+  .chart-hover-dot { fill: var(--surface-1); stroke-width: 2px; r: 4; }
+  .crosshair { stroke: var(--baseline); stroke-width: 1px; stroke-dasharray: 2 2; }
+  .grid-line { stroke: var(--gridline); stroke-width: 1px; }
+  .axis-label { fill: var(--text-muted); font-size: 9px; }
+  .tooltip {
+    position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 8px; font-size: 0.72rem; color: var(--text-primary);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15); white-space: nowrap; display: none; z-index: 5;
+  }
+  table.data-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; margin-top: 4px; }
+  table.data-table th, table.data-table td {
+    text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--gridline); color: var(--text-secondary);
+  }
+  table.data-table th { color: var(--text-muted); font-weight: 600; }
+  .table-wrap { max-height: 220px; overflow: auto; display: none; }
+  .table-wrap.open { display: block; }
+  .chart-svg-wrap.hidden { display: none; }
+
+  footer {
+    margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border);
+    color: var(--text-muted); font-size: 0.75rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  footer a { color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>🛏️ Bedroom Condition Dashboard</h1>
+      <div class="sub" id="channel-sub">Not configured yet</div>
+    </div>
+    <div class="top-actions">
+      <div id="status-line"><span class="dot" id="status-dot"></span><span id="status-text">Idle</span></div>
+      <button class="icon-btn" id="theme-toggle" title="Toggle theme" aria-label="Toggle theme">🌓</button>
+      <button class="icon-btn" id="settings-toggle" title="Settings" aria-label="Settings">⚙️</button>
+    </div>
+  </header>
+
+  <div id="settings">
+    <h2>ThingSpeak connection</h2>
+    <div class="form-row">
+      <div class="field">
+        <label for="channel-id">Channel ID</label>
+        <input id="channel-id" type="text" inputmode="numeric" placeholder="e.g. 123456">
+      </div>
+      <div class="field">
+        <label for="read-key">Read API Key <span class="hint">(only for private channels)</span></label>
+        <input id="read-key" type="text" placeholder="optional">
+      </div>
+      <div class="field" style="flex: 0 1 140px;">
+        <label for="refresh-interval">Auto-refresh</label>
+        <select id="refresh-interval">
+          <option value="15">15s</option>
+          <option value="30" selected>30s</option>
+          <option value="60">1 min</option>
+          <option value="300">5 min</option>
+          <option value="0">Off</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="primary" id="settings-save">Save & connect</button>
+      <button class="ghost" id="settings-cancel">Cancel</button>
+    </div>
+    <p class="hint" style="margin-top:10px;">
+      Stored only in this browser (localStorage) — nothing is sent anywhere except directly to the ThingSpeak API.
+      Find your Channel ID on your ThingSpeak channel's page; a Read API Key is only required if the channel is private.
+    </p>
+  </div>
+
+  <div id="error-banner"></div>
+
+  <div id="empty-state">
+    <div>Дашборд ще не підключено до каналу ThingSpeak.</div>
+    <button class="primary" id="empty-configure">Open settings</button>
+  </div>
+
+  <main id="dashboard" style="display:none;">
+    <div class="stat-grid" id="stat-grid"></div>
+
+    <section class="history">
+      <h2>History</h2>
+      <div class="range-row">
+        <div class="chips" id="range-chips"></div>
+        <div class="sub" id="last-updated" style="color: var(--text-muted); font-size: 0.75rem;"></div>
+      </div>
+      <div class="chart-grid" id="chart-grid"></div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Data source: <a href="https://thingspeak.com" target="_blank" rel="noopener">ThingSpeak</a></span>
+    <span>Field mapping matches <code>code.py</code> in this repo</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var METRICS = [
+    { key: "field1", id: "co2", label: "CO₂", unit: "ppm", color: "var(--series-1)", decimals: 0,
+      status: function (v) { return v > 1000 ? { level: "critical", text: "Ventilate" } : { level: "good", text: "Normal" }; } },
+    { key: "field2", id: "temp", label: "Temperature", unit: "°C", color: "var(--series-2)", decimals: 1 },
+    { key: "field3", id: "humidity", label: "Humidity", unit: "%", color: "var(--series-3)", decimals: 1,
+      status: function (v) { return (v < 40 || v > 60) ? { level: "warning", text: "Outside comfort range" } : { level: "good", text: "Comfortable" }; } },
+    { key: "field4", id: "light", label: "Light", unit: "raw", color: "var(--series-4)", decimals: 0 },
+    { key: "field5", id: "sound", label: "Sound", unit: "raw p-p", color: "var(--series-5)", decimals: 0 },
+    { key: "field6", id: "no2", label: "NO₂ (gas)", unit: "raw", color: "var(--series-6)", decimals: 0 },
+    { key: "field7", id: "voc", label: "VOC (gas)", unit: "raw", color: "var(--series-7)", decimals: 0 },
+    { key: "field8", id: "co", label: "CO (gas)", unit: "raw", color: "var(--series-8)", decimals: 0 }
+  ];
+
+  var RANGES = [
+    { label: "1h", minutes: 60 },
+    { label: "6h", minutes: 360 },
+    { label: "24h", minutes: 1440 },
+    { label: "3d", minutes: 4320 },
+    { label: "7d", minutes: 10080 }
+  ];
+
+  var LS_KEY = "bedroom-dashboard-config";
+  var state = {
+    channelId: "", readKey: "", refreshSeconds: 30,
+    rangeIdx: 2, timer: null, feeds: []
+  };
+
+  function loadConfig() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (!raw) return;
+      var cfg = JSON.parse(raw);
+      state.channelId = cfg.channelId || "";
+      state.readKey = cfg.readKey || "";
+      state.refreshSeconds = typeof cfg.refreshSeconds === "number" ? cfg.refreshSeconds : 30;
+    } catch (e) { /* ignore corrupt config */ }
+  }
+  function saveConfig() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        channelId: state.channelId, readKey: state.readKey, refreshSeconds: state.refreshSeconds
+      }));
+    } catch (e) { /* storage unavailable, continue in-memory only */ }
+  }
+
+  // --- theme ---
+  var themeToggle = document.getElementById("theme-toggle");
+  function applyTheme(t) {
+    if (t) document.documentElement.setAttribute("data-theme", t);
+    else document.documentElement.removeAttribute("data-theme");
+  }
+  (function initTheme() {
+    try { applyTheme(localStorage.getItem("bedroom-dashboard-theme")); } catch (e) {}
+  })();
+  themeToggle.addEventListener("click", function () {
+    var cur = document.documentElement.getAttribute("data-theme");
+    var next = cur === "dark" ? "light" : (cur === "light" ? null : "dark");
+    applyTheme(next);
+    try { localStorage.setItem("bedroom-dashboard-theme", next || ""); } catch (e) {}
+  });
+
+  // --- settings drawer ---
+  var settingsPanel = document.getElementById("settings");
+  var settingsToggle = document.getElementById("settings-toggle");
+  var emptyConfigure = document.getElementById("empty-configure");
+  function openSettings() {
+    document.getElementById("channel-id").value = state.channelId;
+    document.getElementById("read-key").value = state.readKey;
+    document.getElementById("refresh-interval").value = String(state.refreshSeconds);
+    settingsPanel.classList.add("open");
+  }
+  settingsToggle.addEventListener("click", function () {
+    settingsPanel.classList.toggle("open");
+    if (settingsPanel.classList.contains("open")) openSettings();
+  });
+  emptyConfigure.addEventListener("click", openSettings);
+  document.getElementById("settings-cancel").addEventListener("click", function () {
+    settingsPanel.classList.remove("open");
+  });
+  document.getElementById("settings-save").addEventListener("click", function () {
+    var id = document.getElementById("channel-id").value.trim();
+    if (!id) { return; }
+    state.channelId = id;
+    state.readKey = document.getElementById("read-key").value.trim();
+    state.refreshSeconds = parseInt(document.getElementById("refresh-interval").value, 10);
+    saveConfig();
+    settingsPanel.classList.remove("open");
+    startDashboard();
+  });
+
+  // --- status / error UI ---
+  var statusDot = document.getElementById("status-dot");
+  var statusText = document.getElementById("status-text");
+  var errorBanner = document.getElementById("error-banner");
+  function setStatus(kind, text) {
+    statusDot.className = "dot" + (kind ? " " + kind : "");
+    statusText.textContent = text;
+  }
+  function showError(msg) {
+    errorBanner.textContent = msg;
+    errorBanner.classList.add("show");
+  }
+  function clearError() { errorBanner.classList.remove("show"); }
+
+  // --- range chips ---
+  var rangeChips = document.getElementById("range-chips");
+  RANGES.forEach(function (r, i) {
+    var chip = document.createElement("button");
+    chip.className = "chip" + (i === state.rangeIdx ? " active" : "");
+    chip.textContent = r.label;
+    chip.addEventListener("click", function () {
+      state.rangeIdx = i;
+      Array.prototype.forEach.call(rangeChips.children, function (c) { c.classList.remove("active"); });
+      chip.classList.add("active");
+      fetchAndRender();
+    });
+    rangeChips.appendChild(chip);
+  });
+
+  // --- build static card scaffolding ---
+  var statGrid = document.getElementById("stat-grid");
+  var chartGrid = document.getElementById("chart-grid");
+  var cardRefs = {};
+
+  METRICS.forEach(function (m) {
+    var card = document.createElement("div");
+    card.className = "stat-card";
+    card.innerHTML =
+      '<div class="label"><span class="swatch" style="background:' + m.color + '"></span>' + m.label + '</div>' +
+      '<div class="value"><span class="v">—</span><span class="unit">' + m.unit + '</span></div>' +
+      '<svg class="spark" preserveAspectRatio="none"></svg>' +
+      (m.status ? '<span class="pill" style="display:none;"></span>' : '');
+    statGrid.appendChild(card);
+
+    var chart = document.createElement("figure");
+    chart.className = "chart-card";
+    chart.innerHTML =
+      '<div class="chart-head">' +
+        '<span class="chart-title"><span class="swatch" style="background:' + m.color + '"></span>' + m.label + ' <span style="color:var(--text-muted); font-weight:400;">(' + m.unit + ')</span></span>' +
+        '<button class="table-toggle">View as table</button>' +
+      '</div>' +
+      '<div class="chart-svg-wrap">' +
+        '<svg class="chart-svg" preserveAspectRatio="none"></svg>' +
+        '<div class="tooltip"></div>' +
+      '</div>' +
+      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Time</th><th>Value</th></tr></thead><tbody></tbody></table></div>';
+    chartGrid.appendChild(chart);
+
+    var toggleBtn = chart.querySelector(".table-toggle");
+    var svgWrap = chart.querySelector(".chart-svg-wrap");
+    var tableWrap = chart.querySelector(".table-wrap");
+    toggleBtn.addEventListener("click", function () {
+      var open = tableWrap.classList.toggle("open");
+      svgWrap.classList.toggle("hidden", open);
+      toggleBtn.textContent = open ? "View as chart" : "View as table";
+    });
+
+    cardRefs[m.key] = {
+      statValue: card.querySelector(".v"),
+      statSpark: card.querySelector(".spark"),
+      statPill: card.querySelector(".pill"),
+      chartSvg: chart.querySelector(".chart-svg"),
+      tooltip: chart.querySelector(".tooltip"),
+      tableBody: chart.querySelector("tbody")
+    };
+  });
+
+  function fmt(v, decimals) {
+    if (v === null || v === undefined || isNaN(v)) return "—";
+    return Number(v).toFixed(decimals);
+  }
+
+  function resolvedColor(cssVar) {
+    var m = /var\((--[\w-]+)\)/.exec(cssVar);
+    if (!m) return cssVar;
+    return getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim();
+  }
+
+  function renderSparkline(svg, values) {
+    var nums = values.filter(function (v) { return v !== null && !isNaN(v); });
+    svg.innerHTML = "";
+    if (nums.length < 2) return;
+    var w = 100, h = 32;
+    var min = Math.min.apply(null, nums), max = Math.max.apply(null, nums);
+    var range = max - min || 1;
+    var step = w / (values.length - 1);
+    var pts = values.map(function (v, i) {
+      var x = i * step;
+      var y = v === null || isNaN(v) ? null : h - ((v - min) / range) * (h - 4) - 2;
+      return [x, y];
+    });
+    var d = "";
+    var started = false;
+    pts.forEach(function (p) {
+      if (p[1] === null) { started = false; return; }
+      d += (started ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1) + " ";
+      started = true;
+    });
+    var ns = "http://www.w3.org/2000/svg";
+    var path = document.createElementNS(ns, "path");
+    path.setAttribute("d", d.trim());
+    path.setAttribute("viewBox", "0 0 " + w + " " + h);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", svg.dataset.color || "#2a78d6");
+    path.setAttribute("stroke-width", "1.5");
+    path.setAttribute("vector-effect", "non-scaling-stroke");
+    svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+    svg.appendChild(path);
+  }
+
+  function renderChart(refs, series, color, decimals, unit) {
+    var svg = refs.chartSvg;
+    var tooltip = refs.tooltip;
+    svg.innerHTML = "";
+    var body = refs.tableBody;
+    body.innerHTML = "";
+
+    var valid = series.filter(function (p) { return p.v !== null && !isNaN(p.v); });
+    valid.forEach(function (p) {
+      var tr = document.createElement("tr");
+      var t = new Date(p.t);
+      tr.innerHTML = "<td>" + t.toLocaleString() + "</td><td>" + fmt(p.v, decimals) + " " + unit + "</td>";
+      body.appendChild(tr);
+    });
+
+    if (valid.length < 2) {
+      svg.setAttribute("viewBox", "0 0 600 150");
+      var ns0 = "http://www.w3.org/2000/svg";
+      var txt = document.createElementNS(ns0, "text");
+      txt.setAttribute("x", "300"); txt.setAttribute("y", "75");
+      txt.setAttribute("text-anchor", "middle"); txt.setAttribute("class", "axis-label");
+      txt.textContent = "Not enough data yet";
+      svg.appendChild(txt);
+      return;
+    }
+
+    var W = 600, H = 150, PAD_L = 34, PAD_R = 8, PAD_T = 10, PAD_B = 18;
+    var plotW = W - PAD_L - PAD_R, plotH = H - PAD_T - PAD_B;
+    var vals = valid.map(function (p) { return p.v; });
+    var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+    if (min === max) { min -= 1; max += 1; }
+    var pad = (max - min) * 0.08;
+    min -= pad; max += pad;
+
+    var tMin = valid[0].t, tMax = valid[valid.length - 1].t;
+    var tSpan = (tMax - tMin) || 1;
+
+    function xFor(t) { return PAD_L + ((t - tMin) / tSpan) * plotW; }
+    function yFor(v) { return PAD_T + (1 - (v - min) / (max - min)) * plotH; }
+
+    var ns = "http://www.w3.org/2000/svg";
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+
+    var gridCount = 4;
+    for (var g = 0; g <= gridCount; g++) {
+      var gy = PAD_T + (g / gridCount) * plotH;
+      var line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", PAD_L); line.setAttribute("x2", W - PAD_R);
+      line.setAttribute("y1", gy.toFixed(1)); line.setAttribute("y2", gy.toFixed(1));
+      line.setAttribute("class", "grid-line");
+      svg.appendChild(line);
+      var gv = max - (g / gridCount) * (max - min);
+      var label = document.createElementNS(ns, "text");
+      label.setAttribute("x", 2); label.setAttribute("y", (gy + 3).toFixed(1));
+      label.setAttribute("class", "axis-label");
+      label.textContent = fmt(gv, decimals);
+      svg.appendChild(label);
+    }
+
+    var d = "";
+    valid.forEach(function (p, i) {
+      d += (i === 0 ? "M" : "L") + xFor(p.t).toFixed(1) + "," + yFor(p.v).toFixed(1) + " ";
+    });
+    var path = document.createElementNS(ns, "path");
+    path.setAttribute("d", d.trim());
+    path.setAttribute("class", "chart-line");
+    path.setAttribute("stroke", color);
+    svg.appendChild(path);
+
+    var crossX = document.createElementNS(ns, "line");
+    crossX.setAttribute("class", "crosshair"); crossX.setAttribute("y1", PAD_T); crossX.setAttribute("y2", PAD_T + plotH);
+    crossX.style.display = "none";
+    svg.appendChild(crossX);
+
+    var hoverDot = document.createElementNS(ns, "circle");
+    hoverDot.setAttribute("class", "chart-hover-dot");
+    hoverDot.setAttribute("stroke", color);
+    hoverDot.style.display = "none";
+    svg.appendChild(hoverDot);
+
+    var overlay = document.createElementNS(ns, "rect");
+    overlay.setAttribute("x", PAD_L); overlay.setAttribute("y", 0);
+    overlay.setAttribute("width", plotW); overlay.setAttribute("height", H);
+    overlay.setAttribute("fill", "transparent");
+    svg.appendChild(overlay);
+
+    function pointerMove(evt) {
+      var rect = svg.getBoundingClientRect();
+      var clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      var xRatio = (clientX - rect.left) / rect.width;
+      var svgX = xRatio * W;
+      var t = tMin + ((svgX - PAD_L) / plotW) * tSpan;
+      var nearest = valid[0], nearestDist = Infinity;
+      for (var i = 0; i < valid.length; i++) {
+        var dist = Math.abs(valid[i].t - t);
+        if (dist < nearestDist) { nearestDist = dist; nearest = valid[i]; }
+      }
+      var px = xFor(nearest.t), py = yFor(nearest.v);
+      crossX.setAttribute("x1", px.toFixed(1)); crossX.setAttribute("x2", px.toFixed(1));
+      crossX.style.display = "";
+      hoverDot.setAttribute("cx", px.toFixed(1)); hoverDot.setAttribute("cy", py.toFixed(1));
+      hoverDot.style.display = "";
+      tooltip.style.display = "block";
+      tooltip.style.left = Math.min(Math.max(px / W * rect.width, 0), rect.width - 90) + "px";
+      tooltip.style.top = Math.max(py / H * rect.height - 34, 0) + "px";
+      tooltip.textContent = new Date(nearest.t).toLocaleString() + " — " + fmt(nearest.v, decimals) + " " + unit;
+    }
+    function pointerLeave() {
+      crossX.style.display = "none";
+      hoverDot.style.display = "none";
+      tooltip.style.display = "none";
+    }
+    overlay.addEventListener("mousemove", pointerMove);
+    overlay.addEventListener("mouseleave", pointerLeave);
+    overlay.addEventListener("touchmove", pointerMove, { passive: true });
+    overlay.addEventListener("touchend", pointerLeave);
+  }
+
+  function apiUrl(minutes) {
+    var base = "https://api.thingspeak.com/channels/" + encodeURIComponent(state.channelId) + "/feeds.json";
+    var params = ["results=800", "minutes=" + minutes];
+    if (state.readKey) params.push("api_key=" + encodeURIComponent(state.readKey));
+    return base + "?" + params.join("&");
+  }
+
+  function fetchAndRender() {
+    if (!state.channelId) return;
+    setStatus("", "Loading…");
+    var minutes = RANGES[state.rangeIdx].minutes;
+    fetch(apiUrl(minutes))
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        clearError();
+        if (!data || !data.feeds) throw new Error("Unexpected response from ThingSpeak");
+        state.feeds = data.feeds;
+        if (data.channel && data.channel.name) {
+          document.getElementById("channel-sub").textContent =
+            data.channel.name + " · channel #" + state.channelId;
+        } else {
+          document.getElementById("channel-sub").textContent = "Channel #" + state.channelId;
+        }
+        renderAll(data.feeds);
+        setStatus("live", "Live");
+        document.getElementById("last-updated").textContent =
+          "Last updated " + new Date().toLocaleTimeString();
+      })
+      .catch(function (err) {
+        setStatus("err", "Connection error");
+        showError("Failed to load data from ThingSpeak: " + err.message +
+          ". Check the Channel ID / Read API Key in settings, or verify the channel is public.");
+      });
+  }
+
+  function renderAll(feeds) {
+    METRICS.forEach(function (m) {
+      var refs = cardRefs[m.key];
+      var series = feeds.map(function (f) {
+        var raw = f[m.key];
+        return { t: new Date(f.created_at).getTime(), v: raw === null || raw === undefined || raw === "" ? null : parseFloat(raw) };
+      });
+      var latestValid = null;
+      for (var i = series.length - 1; i >= 0; i--) {
+        if (series[i].v !== null && !isNaN(series[i].v)) { latestValid = series[i].v; break; }
+      }
+      refs.statValue.textContent = fmt(latestValid, m.decimals);
+      refs.statSpark.dataset.color = resolvedColor(m.color);
+      renderSparkline(refs.statSpark, series.slice(-30).map(function (p) { return p.v; }));
+
+      if (m.status && refs.statPill) {
+        if (latestValid !== null) {
+          var s = m.status(latestValid);
+          refs.statPill.style.display = "inline-flex";
+          refs.statPill.className = "pill " + s.level;
+          refs.statPill.textContent = (s.level === "good" ? "● " : "▲ ") + s.text;
+        } else {
+          refs.statPill.style.display = "none";
+        }
+      }
+
+      renderChart(refs, series, resolvedColor(m.color), m.decimals, m.unit);
+    });
+  }
+
+  function startDashboard() {
+    document.getElementById("empty-state").style.display = "none";
+    document.getElementById("dashboard").style.display = "block";
+    if (state.timer) clearInterval(state.timer);
+    fetchAndRender();
+    if (state.refreshSeconds > 0) {
+      state.timer = setInterval(fetchAndRender, state.refreshSeconds * 1000);
+    }
+  }
+
+  loadConfig();
+  if (state.channelId) {
+    startDashboard();
+  } else {
+    document.getElementById("empty-state").style.display = "block";
+  }
+})();
+</script>
+</body>
+</html>

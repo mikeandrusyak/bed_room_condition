@@ -28,7 +28,8 @@ bed_room_condition/
 ├── secrets.py       # Wi-Fi credentials & ThingSpeak MQTT configuration (Git ignored)
 ├── logic_diagram.md # Detailed flow diagram and block descriptions
 ├── lib/             # CircuitPython libraries (e.g. adafruit_scd30, chainable_led)
-└── library/         # Additional helper libraries
+├── library/         # Additional helper libraries
+└── docs/            # Web dashboard, published via GitHub Pages
 ```
 
 ---
@@ -110,3 +111,30 @@ CO2: 540 ppm | Temp: 21.4 C | Humidity: 45.2 % | Light: 15430 | Sound: 420
 Gas - NO2: 512 (0%) | ETH: 425 (1%) | VOC: 610 (0%) | CO: 480 (0%)
 Published to ThingSpeak
 ```
+
+---
+
+## Web Dashboard (GitHub Pages)
+
+The `docs/` folder contains a self-contained, interactive HTML dashboard
+(`docs/index.html`) that reads live sensor history directly from the
+ThingSpeak REST API in the browser (no build step, no backend) and renders
+it as stat tiles, sparklines, and full interactive charts with hover
+tooltips — one per sensor field (CO2, temperature, humidity, light, sound,
+NO2, VOC, CO), matching the field layout published by `code.py`.
+
+**Enable it (one-time):**
+1. On GitHub, go to **Settings → Pages**.
+2. Under **Build and deployment → Source**, choose **Deploy from a branch**.
+3. Set **Branch** to `main` (or this branch, once merged) and folder to **`/docs`**, then **Save**.
+4. GitHub publishes the page at `https://<owner>.github.io/bed_room_condition/`.
+
+**Configure it (in the browser, no rebuild needed):**
+1. Open the published page and click the ⚙️ settings icon.
+2. Enter your ThingSpeak **Channel ID** (found on your channel's page).
+3. If the channel is private, also enter a **Read API Key**.
+4. Click **Save & connect**.
+
+The channel ID/key are stored only in that browser's `localStorage` — they
+are sent directly to the ThingSpeak API and never committed to the repo or
+routed through any other server.
